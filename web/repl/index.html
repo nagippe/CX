@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CX言語 - オンライン REPL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <style>
+        .terminal {
+            font-family: 'Fira Code', 'Courier New', monospace;
+            background: #1e1e1e;
+            color: #d4d4d4;
+        }
+        
+        .terminal-input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #d4d4d4;
+            font-family: inherit;
+            flex: 1;
+        }
+        
+        .terminal-prompt {
+            color: #569cd6;
+            font-weight: bold;
+        }
+        
+        .output-success {
+            color: #4ec9b0;
+        }
+        
+        .output-error {
+            color: #f14c4c;
+        }
+        
+        .output-info {
+            color: #9cdcfe;
+        }
+        
+        .language-mode {
+            background: #2d2d30;
+            color: #cccccc;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        
+        .hljs {
+            background: transparent !important;
+        }
+        
+        .quantum-state {
+            color: #c586c0;
+            font-weight: bold;
+        }
+        
+        .repl-history {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .repl-history::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .repl-history::-webkit-scrollbar-track {
+            background: #252526;
+        }
+        
+        .repl-history::-webkit-scrollbar-thumb {
+            background: #464647;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+    <div class="min-h-screen flex flex-col">
+        <!-- ヘッダー -->
+        <header class="bg-gray-800 border-b border-gray-700 p-4">
+            <div class="max-w-6xl mx-auto flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <i class="fas fa-code text-blue-500 text-2xl"></i>
+                    <h1 class="text-xl font-bold">CX言語 オンライン REPL</h1>
+                    <span class="language-mode" id="currentMode">Java/C Base</span>
+                </div>
+                <div class="flex space-x-2">
+                    <button id="clearBtn" class="px-3 py-1 bg-red-600 hover:bg-red-700 rounded text-sm">
+                        <i class="fas fa-trash mr-1"></i>クリア
+                    </button>
+                    <button id="examplesBtn" class="px-3 py-1 bg-blue-600 hover:bg-blue-700 rounded text-sm">
+                        <i class="fas fa-lightbulb mr-1"></i>例
+                    </button>
+                    <button id="helpBtn" class="px-3 py-1 bg-green-600 hover:bg-green-700 rounded text-sm">
+                        <i class="fas fa-question mr-1"></i>ヘルプ
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 max-w-6xl mx-auto w-full flex">
+            <!-- メインREPLエリア -->
+            <div class="flex-1 p-4">
+                <div class="terminal rounded-lg border border-gray-700 h-full flex flex-col">
+                    <!-- ツールバー -->
+                    <div class="bg-gray-800 px-4 py-2 border-b border-gray-700 flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <div class="flex space-x-1">
+                                <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                                <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                                <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                            </div>
+                            <span class="text-sm text-gray-400">CX Interactive Shell</span>
+                        </div>
+                        <div class="text-xs text-gray-400">
+                            Ctrl+Enter: 実行 | Ctrl+L: クリア | @lang(モード名): 言語切り替え
+                        </div>
+                    </div>
+
+                    <!-- 出力履歴 -->
+                    <div id="replHistory" class="repl-history flex-1 p-4 space-y-2">
+                        <div class="output-info">
+                            <i class="fas fa-rocket mr-2"></i>CX言語 オンラインREPLへようこそ！
+                        </div>
+                        <div class="text-gray-400 text-sm">
+                            44の言語パラダイムを統合した革新的プログラミング言語を体験してください。
+                        </div>
+                        <div class="text-gray-400 text-sm">
+                            使用可能な言語モード: java, c, python, rust, javascript, quantum, sql, go, haskell, matlab
+                        </div>
+                        <div class="text-gray-400 text-sm mb-4">
+                            例: <code class="bg-gray-800 px-1 rounded">@lang(python)</code> でPythonモードに切り替え
+                        </div>
+                    </div>
+
+                    <!-- 入力エリア -->
+                    <div class="border-t border-gray-700 p-4">
+                        <div class="flex items-center">
+                            <span class="terminal-prompt mr-2">CX&gt;</span>
+                            <input 
+                                type="text" 
+                                id="replInput" 
+                                class="terminal-input" 
+                                placeholder="CXコードを入力してください... (例: println(\"Hello, World!\"))"
+                                autocomplete="off"
+                            />
+                            <button id="executeBtn" class="ml-2 px-3 py-1 bg-blue-600 hover:bg-blue-700 rounded text-sm">
+                                実行
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- サイドパネル -->
+            <div class="w-80 p-4 border-l border-gray-700">
+                <!-- 44言語一覧 -->
+                <div class="bg-gray-800 rounded-lg p-4 mb-4">
+                    <h3 class="font-semibold mb-3 flex items-center">
+                        <i class="fas fa-layer-group mr-2 text-blue-400"></i>
+                        サポートする44言語
+                    </h3>
+                    <div class="grid grid-cols-2 gap-1 text-xs">
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="java">Java</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="c">C</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="cpp">C++</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="csharp">C#</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="python">Python</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="javascript">JavaScript</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="rust">Rust</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="go">Go</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="swift">Swift</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="kotlin">Kotlin</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="scala">Scala</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="haskell">Haskell</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="erlang">Erlang</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="sql">SQL</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="matlab">MATLAB</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="r">R</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="julia">Julia</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="php">PHP</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="ruby">Ruby</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="perl">Perl</div>
+                        <div class="language-selector cursor-pointer hover:bg-gray-700 p-1 rounded" data-lang="quantum">Quantum</div>
+                        <div class="text-gray-500 text-center col-span-2 mt-2">...他23言語</div>
+                    </div>
+                </div>
+
+                <!-- クイックサンプル -->
+                <div class="bg-gray-800 rounded-lg p-4 mb-4">
+                    <h3 class="font-semibold mb-3 flex items-center">
+                        <i class="fas fa-code mr-2 text-green-400"></i>
+                        クイックサンプル
+                    </h3>
+                    <div class="space-y-2 text-xs">
+                        <div class="sample-code cursor-pointer hover:bg-gray-700 p-2 rounded" 
+                             data-code='println("Hello, CX World!");'>
+                            <div class="font-mono">Hello World</div>
+                        </div>
+                        <div class="sample-code cursor-pointer hover:bg-gray-700 p-2 rounded" 
+                             data-code='@lang(python)
+numbers = [1, 2, 3, 4, 5]
+print(f"Sum: {sum(numbers)}")'>
+                            <div class="font-mono">Python風リスト</div>
+                        </div>
+                        <div class="sample-code cursor-pointer hover:bg-gray-700 p-2 rounded" 
+                             data-code='@lang(rust)
+let message: String = "Rust style!".to_string();
+println!("Message: {}", message);'>
+                            <div class="font-mono">Rust風変数</div>
+                        </div>
+                        <div class="sample-code cursor-pointer hover:bg-gray-700 p-2 rounded" 
+                             data-code='@lang(quantum)
+qubit q = |0⟩;
+quantum H(q);
+int result = measure(q);
+println("Quantum result: " + result);'>
+                            <div class="font-mono">量子プログラミング</div>
+                        </div>
+                        <div class="sample-code cursor-pointer hover:bg-gray-700 p-2 rounded" 
+                             data-code='@lang(sql)
+SELECT name, age FROM users WHERE age > 25;'>
+                            <div class="font-mono">SQLクエリ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 言語機能 -->
+                <div class="bg-gray-800 rounded-lg p-4">
+                    <h3 class="font-semibold mb-3 flex items-center">
+                        <i class="fas fa-magic mr-2 text-purple-400"></i>
+                        主な機能
+                    </h3>
+                    <div class="text-xs space-y-2">
+                        <div class="flex items-center">
+                            <i class="fas fa-check text-green-400 mr-2"></i>
+                            44言語統合
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-check text-green-400 mr-2"></i>
+                            コンプリタ実行
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-check text-green-400 mr-2"></i>
+                            量子コンピューティング
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-check text-green-400 mr-2"></i>
+                            メモリ安全性
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-check text-green-400 mr-2"></i>
+                            クロスプラットフォーム
+                        </div>
+                        <div class="flex items-center">
+                            <i class="fas fa-check text-green-400 mr-2"></i>
+                            型安全性
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- モーダル: 例とヘルプ -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg p-6 max-w-2xl max-h-96 overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="modalTitle" class="text-xl font-bold"></h2>
+                <button id="closeModal" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="modalContent" class="text-sm"></div>
+        </div>
+    </div>
+
+    <script src="repl.js"></script>
+</body>
+</html>

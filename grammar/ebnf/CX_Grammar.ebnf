@@ -1,0 +1,103 @@
+(* CX言語 EBNF文法定義 *)
+
+program = { declaration } ;
+
+declaration = class_declaration
+           | interface_declaration
+           | function_declaration
+           | variable_declaration
+           | annotation ;
+
+(* クラス宣言 *)
+class_declaration = [ visibility ] [ "abstract" | "final" ] "class" identifier
+                   [ type_parameters ] [ extends_clause ] [ implements_clause ]
+                   "{" { class_member } "}" ;
+
+class_member = field_declaration
+             | method_declaration
+             | constructor_declaration
+             | inner_class_declaration ;
+
+(* 型システム *)
+type = primitive_type | reference_type | generic_type | union_type ;
+
+primitive_type = "int" | "long" | "float" | "double" | "boolean" | "char" | "byte" ;
+
+reference_type = identifier [ type_arguments ] ;
+
+generic_type = identifier "<" type_list ">" ;
+
+union_type = type "|" type { "|" type } ;
+
+(* 式 *)
+expression = assignment_expression ;
+
+assignment_expression = conditional_expression
+                       [ assignment_operator assignment_expression ] ;
+
+conditional_expression = logical_or_expression
+                        [ "?" expression ":" conditional_expression ] ;
+
+primary_expression = literal
+                   | identifier
+                   | "(" expression ")"
+                   | method_call
+                   | field_access
+                   | array_access ;
+
+(* 文 *)
+statement = expression_statement
+          | declaration_statement
+          | if_statement
+          | while_statement
+          | for_statement
+          | match_statement
+          | return_statement
+          | break_statement
+          | continue_statement
+          | block_statement ;
+
+(* 制御構文 *)
+if_statement = "if" "(" expression ")" statement [ "else" statement ] ;
+
+match_statement = "match" expression "{" { match_case } "}" ;
+
+match_case = pattern "=>" statement ;
+
+(* 基本要素 *)
+identifier = letter { letter | digit | "_" } ;
+
+literal = integer_literal | floating_literal | string_literal | boolean_literal | null_literal ;
+
+visibility = "public" | "private" | "protected" | "internal" ;
+
+(* 44言語統合構文 *)
+language_mode = "@" language_name [ "_mode" ] ;
+
+language_name = "java" | "c" | "cpp" | "python" | "javascript" | "rust" 
+              | "go" | "swift" | "kotlin" | "scala" | "haskell" | "quantum" ;
+
+(* 量子プログラミング *)
+quantum_statement = quantum_gate | quantum_measurement | qubit_declaration ;
+
+quantum_gate = gate_name "(" qubit_list ")" ;
+
+qubit_declaration = "Qubit" identifier "=" quantum_state ;
+
+quantum_state = "|0⟩" | "|1⟩" | quantum_expression ;
+
+(* メモリ管理 *)
+memory_annotation = "@" memory_mode ;
+
+memory_mode = "gc_managed" | "manual_managed" | "raii_managed" | "ownership" ;
+
+ownership_modifier = "own" | "borrow" | "shared" | "weak" ;
+
+(* 並行処理 *)
+async_function = "async" function_declaration ;
+
+concurrent_statement = "go" expression ;
+
+(* 文字要素 *)
+letter = "A" | "B" | ... | "Z" | "a" | "b" | ... | "z" ;
+digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
